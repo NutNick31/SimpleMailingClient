@@ -1,11 +1,14 @@
 package routes
 
 import (
-	"io"
-	"os"
-	"fmt"
-	"net/http"
 	"encoding/csv"
+	"fmt"
+	"io"
+	"mailSender/utils"
+	"net/http"
+	"os"
+	"strings"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -35,15 +38,36 @@ func GetHealth(c *gin.Context) {
 // Email: rajesh01ksingh@gmail.com
 
 func MailingAPI(c *gin.Context) {
-	fileHeader, _ := c.FormFile("excelFile")
+	fileHeader, _ := c.FormFile("csvFile")
 	content, _ := fileHeader.Open()
 	byteContent, _ := io.ReadAll(content)
-	fmt.Println(string(byteContent))
 	err := os.WriteFile(fileHeader.Filename,byteContent, os.ModeAppend)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message":"Cannot process the file", "err":err})
 		return
 	}
-	
+	records := csv.NewReader(strings.NewReader(string(byteContent)))
+	var i int = 0
+	for {
+		record, err := records.Read()
+		if err == io.EOF {
+			break;
+		}
+		fmt.Println("Record number ", i, ": ",  record)
+		if i!=0 {
+			name := record[0]
+			company := record[1]
+			gender := record[2]
+			emailid := record[3]
+			jobid := record[4]
+			fmt.Println("Name: ", name)
+			fmt.Println("Company: ", company)
+			fmt.Println("Gender: ", gender)
+			fmt.Println("Email ID: ", emailid)
+			fmt.Println("Job ID: ", jobid)
+			utils.Mail(name,company, gender, emailid, jobid)
+		}
+		i++
+	}
 	c.JSON(http.StatusOK, gin.H{"status":"Wait, wait!!! I am mailing!!!"})
 }
